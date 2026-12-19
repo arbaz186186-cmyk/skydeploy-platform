@@ -35,6 +35,20 @@ pipeline {
                 sh 'docker build -t skydeploy-app:latest .'
             }
         }
+
+        stage('Security Scan') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v /var/run/docker.sock:/var/run/docker.sock \
+                      aquasec/trivy:latest image \
+                      --ignore-unfixed \
+                      --exit-code 1 \
+                      --severity HIGH,CRITICAL \
+                      skydeploy-app:latest
+                '''
+            }
+        }
     }
 
     post {
