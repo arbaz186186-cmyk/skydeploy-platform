@@ -49,6 +49,30 @@ pipeline {
                 '''
             }
         }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    sh '''
+                        set -e
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                        echo "$DOCKERHUB_PASSWORD" | docker login \
+                          -u "$DOCKERHUB_USERNAME" \
+                          --password-stdin
+
+                        docker tag skydeploy-app:latest \
+                          "$DOCKERHUB_USERNAME/skydeploy-app:latest"
+
+                        docker push "$DOCKERHUB_USERNAME/skydeploy-app:latest"
+                    '''
+                }
+            }
+        }
     }
 
     post {
