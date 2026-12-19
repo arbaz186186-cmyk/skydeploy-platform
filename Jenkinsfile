@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+        timestamps()
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -8,18 +13,20 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Setup Python Environment') {
             steps {
                 sh '''
-                    python3 -m pip install -r requirements.txt
-                    python3 -m pip install pytest
+                    python3 -m venv .venv
+                    .venv/bin/python -m pip install --upgrade pip
+                    .venv/bin/python -m pip install -r requirements.txt
+                    .venv/bin/python -m pip install pytest
                 '''
             }
         }
 
         stage('Run Tests') {
             steps {
-                sh 'PYTHONPATH=. python3 -m pytest -v'
+                sh 'PYTHONPATH=. .venv/bin/python -m pytest -v'
             }
         }
 
@@ -34,7 +41,6 @@ pipeline {
         success {
             echo 'SKYDEPLOY CI Pipeline Successful!'
         }
-
         failure {
             echo 'SKYDEPLOY CI Pipeline Failed!'
         }
